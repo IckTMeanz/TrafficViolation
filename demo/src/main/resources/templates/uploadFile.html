@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scooter Traffic Violation Detection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 1200px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        .content-wrapper {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-top: 30px;
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9ff;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #e8ebff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .upload-area h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+
+        .upload-area p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        #imageInput {
+            display: none;
+        }
+
+        .preview-container {
+            margin: 20px 0;
+            display: none;
+        }
+
+        .preview-container.show {
+            display: block;
+        }
+
+        .image-preview {
+            width: 100%;
+            max-height: 300px;
+            object-fit: contain;
+            border-radius: 10px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .file-info {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-submit:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-submit:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-clear {
+            background: #f5f5f5;
+            color: #666;
+        }
+
+        .btn-clear:hover {
+            background: #e0e0e0;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .column-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .content-wrapper {
+                grid-template-columns: 1fr;
+                gap: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛵 Traffic Violation Detection</h1>
+            <p>Upload a scooter image or folder to detect traffic violations</p>
+        </div>
+
+        <div th:if="${message}" th:class="${'alert alert-' + messageType + ' show'}" th:text="${message}"></div>
+
+        <div class="content-wrapper">
+            <!-- Column 1: Single Image Upload -->
+            <div class="column">
+                <div class="column-title">📸 Upload Single Image</div>
+                <form th:action="@{/images/detect}" method="post" enctype="multipart/form-data" id="uploadForm">
+                    <div class="upload-area" id="uploadArea">
+                        <div class="upload-icon">📸</div>
+                        <h3>Click or Drag to Upload Image</h3>
+                        <p>Supports: JPG, PNG, GIF (Max 10MB)</p>
+                        <input type="file" 
+                               id="imageInput" 
+                               name="image" 
+                               accept="image/*" 
+                               required>
+                    </div>
+
+                    <div class="preview-container" id="previewContainer">
+                        <img id="imagePreview" class="image-preview" alt="Preview">
+                        <div class="file-info" id="fileInfo"></div>
+                    </div>
+
+                    <div class="button-group">
+                        <button type="button" class="btn btn-clear" id="clearBtn">Clear</button>
+                        <button type="submit" class="btn btn-submit" id="submitBtn" disabled>Detect Violation</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Column 2: Folder Upload -->
+            <div class="column">
+                <div class="column-title">📁 Upload Folder</div>
+                <form th:action="@{/images/detect2}" method="post" enctype="multipart/form-data" id="uploadForm2">
+                    <div class="upload-area" id="uploadArea2">
+                        <div class="upload-icon">📁</div>
+                        <h3>Click or Drag to Upload Folder</h3>
+                        <p>Supports: JPG, PNG, GIF (Max 10MB per file)</p>
+                        <input type="file" 
+                               id="folderInput" 
+                               name="images" 
+                               accept="image/*"
+                               webkitdirectory
+                               mozdirectory
+                               multiple
+                               required>
+                    </div>
+
+                    <div class="preview-container" id="previewContainer2">
+                        <div class="file-info" id="fileInfo2"></div>
+                    </div>
+
+                    <div class="button-group">
+                        <button type="button" class="btn btn-clear" id="clearBtn2">Clear</button>
+                        <button type="submit" class="btn btn-submit" id="submitBtn2" disabled>Detect Violations</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Column 1: Single Image Upload
+        const uploadArea = document.getElementById('uploadArea');
+        const imageInput = document.getElementById('imageInput');
+        const previewContainer = document.getElementById('previewContainer');
+        const imagePreview = document.getElementById('imagePreview');
+        const fileInfo = document.getElementById('fileInfo');
+        const submitBtn = document.getElementById('submitBtn');
+        const clearBtn = document.getElementById('clearBtn');
+
+        uploadArea.addEventListener('click', () => imageInput.click());
+        imageInput.addEventListener('change', handleFileSelect);
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                imageInput.files = files;
+                handleFileSelect();
+            }
+        });
+
+        function handleFileSelect() {
+            const file = imageInput.files[0];
+            
+            if (file) {
+                if (file.size > 10 * 1024 * 1024) {
+                    alert('File size exceeds 10MB limit');
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    imagePreview.src = e.target.result;
+                    previewContainer.classList.add('show');
+                    fileInfo.innerHTML = `
+                        <strong>File:</strong> ${file.name}<br>
+                        <strong>Size:</strong> ${(file.size / 1024).toFixed(2)} KB<br>
+                        <strong>Type:</strong> ${file.type}
+                    `;
+                    submitBtn.disabled = false;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        clearBtn.addEventListener('click', () => {
+            imageInput.value = '';
+            previewContainer.classList.remove('show');
+            imagePreview.src = '';
+            fileInfo.innerHTML = '';
+            submitBtn.disabled = true;
+        });
+
+        // Column 2: Folder Upload
+        const uploadArea2 = document.getElementById('uploadArea2');
+        const folderInput = document.getElementById('folderInput');
+        const previewContainer2 = document.getElementById('previewContainer2');
+        const fileInfo2 = document.getElementById('fileInfo2');
+        const submitBtn2 = document.getElementById('submitBtn2');
+        const clearBtn2 = document.getElementById('clearBtn2');
+
+        uploadArea2.addEventListener('click', () => folderInput.click());
+        folderInput.addEventListener('change', handleFolderSelect);
+
+        uploadArea2.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea2.classList.add('dragover');
+        });
+
+        uploadArea2.addEventListener('dragleave', () => {
+            uploadArea2.classList.remove('dragover');
+        });
+
+        uploadArea2.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea2.classList.remove('dragover');
+            
+            const files = e.dataTransfer.items;
+            if (files && files.length > 0) {
+                folderInput.files = e.dataTransfer.files;
+                handleFolderSelect();
+            }
+        });
+
+        function handleFolderSelect() {
+            const files = folderInput.files;
+            
+            if (files.length > 0) {
+                let totalSize = 0;
+                let imageCount = 0;
+
+                for (let file of files) {
+                    if (file.type.startsWith('image/')) {
+                        imageCount++;
+                        totalSize += file.size;
+                    }
+                }
+
+                if (imageCount === 0) {
+                    alert('No image files found in the folder');
+                    return;
+                }
+
+                previewContainer2.classList.add('show');
+                fileInfo2.innerHTML = `
+                    <strong>Images found:</strong> ${imageCount}<br>
+                    <strong>Total size:</strong> ${(totalSize / (1024 * 1024)).toFixed(2)} MB<br>
+                    <strong>Total files:</strong> ${files.length}
+                `;
+                submitBtn2.disabled = false;
+            }
+        }
+
+        clearBtn2.addEventListener('click', () => {
+            folderInput.value = '';
+            previewContainer2.classList.remove('show');
+            fileInfo2.innerHTML = '';
+            submitBtn2.disabled = true;
+        });
+    </script>
+</body>
+</html>
